@@ -74,10 +74,13 @@ export class WechatService {
       const postData = JSON.stringify({
         scene: scene,
         page: page,
-        width: width
+        width: width,
+        // 关键：允许小程序未发布/页面未上线时也能生成（否则报 41030 page 不存在）
+        // 生成的码在未发布时扫码会提示“该小程序未发布”，但码本身可以正常生成
+        check_path: false,
       });
 
-      this.logger.log(`调用微信API生成二维码（getwxacodeunlimit）`);
+      this.logger.log(`调用微信API生成二维码（getwxacodeunlimit, check_path=false）`);
       this.logger.log(`请求参数: scene=${scene}, page=${page}, width=${width}`);
 
       // 发送POST请求获取二进制图片数据

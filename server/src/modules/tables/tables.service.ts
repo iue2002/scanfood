@@ -141,12 +141,14 @@ export class TablesService {
     const page = 'pages/order/order';
 
     try {
-      // 先尝试使用 createQRCode 接口（对未发布小程序更友好），失败降级到 getUnlimited
+      // 主方案：getwxacodeunlimit + check_path=false，小程序未发布也能生成
+      // （未发布时扫码会提示“该小程序未发布”）
+      // 备选：createQRCode（createwxaqrcode，仅已发布小程序可用）
       let qrCodeUrl;
       try {
-        qrCodeUrl = await this.wechatService.createQRCode(scene, page, 430);
-      } catch (error) {
         qrCodeUrl = await this.wechatService.generateQrCode(scene, page, 430);
+      } catch (error) {
+        qrCodeUrl = await this.wechatService.createQRCode(scene, page, 430);
       }
       await db.update(tables).set({ qr_code_url: qrCodeUrl }).where(eq(tables.id, id));
       // 旧二维码替换：清理上一份本地文件

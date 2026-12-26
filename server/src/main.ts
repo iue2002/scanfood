@@ -42,6 +42,8 @@ async function bootstrap() {
   // 仅允许已知域名跨域请求，禁止任意 origin
   app.enableCors({
     origin: [
+      'https://aliyy.cc.cd',              // 线上域名（免费域名）
+      'https://www.aliyy.cc.cd',
       'https://www.ali88.online',
       'https://servicewechat.com',       // 微信小程序
       'https://localhost:5173',           // 商家端本地开发（HTTPS）

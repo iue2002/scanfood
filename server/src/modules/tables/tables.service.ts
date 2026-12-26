@@ -144,11 +144,22 @@ export class TablesService {
       // 主方案：getwxacodeunlimit + check_path=false，小程序未发布也能生成
       // （未发布时扫码会提示“该小程序未发布”）
       // 备选：createQRCode（createwxaqrcode，仅已发布小程序可用）
+      // 兜底：个人主体未认证时微信封禁全部小程序码接口（85411/85412/85413/85407），
+      //       改为本地生成普通二维码，内容=桌台编号；体验版/开发版里点顶部“扫码”
+      //       用 wx.scanCode 扫这个码即可带桌台参数进入点餐页。
       let qrCodeUrl;
       try {
         qrCodeUrl = await this.wechatService.generateQrCode(scene, page, 430);
-      } catch (error) {
-        qrCodeUrl = await this.wechatService.createQRCode(scene, page, 430);
+      } catch (wxError) {
+        try {
+          qrCodeUrl = await this.wechatService.createQRCode(scene, page, 430);
+        } catch (wxError2) {
+          const logger = new Logger(TablesService.name);
+          logger.warn(
+            `微信小程序码接口不可用，降级为本地普通二维码（桌号=${scene}）: ${(wxError2 as Error).message}`,
+          );
+          qrCodeUrl = await this.wechatService.generateLocalQrCode(scene, 430);
+        }
       }
       await db.update(tables).set({ qr_code_url: qrCodeUrl }).where(eq(tables.id, id));
       // 旧二维码替换：清理上一份本地文件

@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import * as https from 'https';
 import * as fs from 'fs';
 import * as path from 'path';
+import * as QRCode from 'qrcode';
 
 @Injectable()
 export class WechatService {
@@ -150,6 +151,34 @@ export class WechatService {
       this.logger.error('生成小程序码(createQRCode)失败:', error);
       throw error;
     }
+  }
+
+  /**
+   * 兜底：本地生成普通二维码（不依赖微信接口）
+   * 适用场景：小程序为个人主体且未完成微信认证时，微信已封禁全部小程序码接口
+   * （85411/85412/85413/85407），但体验版里点页面上的“扫码”按钮用 wx.scanCode
+   * 可以识别普通二维码：内容就是桌台编号（如 01），扫码后直接进入该桌台点餐。
+   * @param content 二维码内容（桌台编号）
+   * @param width 宽度
+   */
+  async generateLocalQrCode(content: string, width: number = 430): Promise<string> {
+    const safeName = String(content).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const fileName = `qrcode_local_${safeName}_${Date.now()}.png`;
+    const filePath = path.join(this.uploadPath, fileName);
+
+    if (!fs.existsSync(this.uploadPath)) {
+      fs.mkdirSync(this.uploadPath, { recursive: true });
+    }
+
+    await QRCode.toFile(filePath, String(content), {
+      width,
+      margin: 1,
+      errorCorrectionLevel: 'M',
+    });
+
+    const qrCodeUrl = `/uploads/${fileName}`;
+    this.logger.log(`本地普通二维码生成成功（内容=${content}）: ${qrCodeUrl}`);
+    return qrCodeUrl;
   }
 
   /**
